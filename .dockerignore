@@ -1,0 +1,7 @@
+.git
+.github
+outputs
+work
+*.zip
+__pycache__
+*.pyc

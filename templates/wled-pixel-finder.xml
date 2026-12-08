@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>WLED-Pixel-Finder</Name>
+  <Repository>ghcr.io/grimiock-v1/wled-pixel-finder:latest</Repository>
+  <Registry>https://github.com/GrimIock-v1/wled-pixel-finder/pkgs/container/wled-pixel-finder</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/GrimIock-v1/wled-pixel-finder/issues</Support>
+  <Project>https://github.com/GrimIock-v1/wled-pixel-finder</Project>
+  <Overview>Find physical WLED pixel numbers, scan and mark pixels, hide unwanted pixels, and build/apply named WLED segments from a phone.</Overview>
+  <Category>Tools: Status:Network</Category>
+  <WebUI>http://[IP]:[PORT:8765]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/GrimIock-v1/wled-pixel-finder/main/assets/wled-pixel-finder-icon.png</Icon>
+  <ExtraParams>--restart unless-stopped</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled>0</DateInstalled>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>WLED controller reachable from the Unraid host over HTTP and UDP port 4048.</Requires>
+  <Config Name="Web UI Port" Target="8765" Default="8765" Mode="tcp" Description="WLED Pixel Finder web interface" Type="Port" Display="always" Required="true" Mask="false">8765</Config>
+</Container>

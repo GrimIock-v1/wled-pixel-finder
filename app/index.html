@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <title>WLED Pixel Finder</title>
+  <style>
+    :root{color-scheme:dark;--bg:#080c18;--card:#11182b;--line:#26324d;--text:#f3f7ff;--muted:#9aabc7;--cyan:#27d7ff;--purple:#b96cff;--green:#53e089;--red:#ff6577;--orange:#ffad42}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#16213d 0,var(--bg) 35%);font:15px/1.45 system-ui,-apple-system,sans-serif;color:var(--text);min-height:100vh}
+    main{width:min(760px,100%);margin:auto;padding:20px 14px 80px}header{display:flex;gap:14px;align-items:center;margin:5px 2px 20px}header img{width:64px;height:64px;border-radius:16px}h1{font-size:24px;margin:0}h2{font-size:18px;margin:0 0 14px}.sub,.hint{color:var(--muted);font-size:13px}.card{background:linear-gradient(145deg,#141d33,#0f1628);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 10px 30px #0004}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:150px}label{display:block;font-size:12px;color:var(--muted);margin:0 0 5px}input,select,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:11px;background:#0b1222;padding:10px 12px}input,select{width:100%}button{cursor:pointer;font-weight:650;background:#17233a}button.primary{background:linear-gradient(135deg,#087da9,#6750d8);border:0}button.good{background:#123a2a;color:#9effc0}button.danger{background:#3a1820;color:#ffb2bb}button:disabled{opacity:.45;cursor:not-allowed}.status{margin-top:10px;padding:9px 12px;border-radius:10px;background:#0b1222;color:var(--muted)}.status.ok{color:#8effb8}.status.bad{color:#ff9da8}
+    .pixel{font-size:54px;font-weight:800;letter-spacing:-2px;text-align:center;margin:4px}.pixel small{font-size:16px;color:var(--muted);letter-spacing:0}.nav{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.nav button{padding:11px 4px}.slider{accent-color:var(--cyan)}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px}.threecol{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.list{display:grid;gap:8px;margin-top:12px}.item{display:flex;gap:8px;align-items:center;background:#0b1222;padding:10px;border-radius:11px}.item .name{flex:1}.badge{font-size:12px;color:var(--muted)}.range{height:18px;border-radius:9px;background:linear-gradient(90deg,var(--green),#2387ff,var(--red));margin:10px 0}.tabs{display:flex;gap:7px;margin:16px 0}.tabs button{flex:1}.tabs button.active{border-color:var(--cyan);color:var(--cyan)}section[data-tab]{display:none}section[data-tab].active{display:block}.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}@media(max-width:500px){.threecol{grid-template-columns:1fr}.pixel{font-size:46px}}
+  </style>
+</head>
+<body><main>
+  <header><img src="/icon.png" alt=""><div><h1>WLED Pixel Finder</h1><div class="sub">Find pixels · map landmarks · build segments</div></div></header>
+
+  <div class="card">
+    <div class="row"><div class="grow"><label for="controller">Controller</label><select id="controller"></select></div><div class="grow"><label for="host">WLED address</label><input id="host" placeholder="192.168.1.50 or wled.local" autocapitalize="none"></div><button class="primary" id="connect">Connect</button></div>
+    <div id="status" class="status">Enter a controller address to begin.</div>
+  </div>
+
+  <div class="tabs"><button class="active" data-open="finder">Pixel finder</button><button data-open="segments">Segment builder</button></div>
+
+  <section class="active" data-tab="finder">
+    <div class="card">
+      <div class="pixel"><small>#</small><span id="pixelNumber">0</span></div>
+      <input class="slider" id="pixelSlider" type="range" min="0" max="599" value="0">
+      <div class="nav"><button data-jump="-10">−10</button><button data-jump="-1">−1</button><button class="primary" id="light">Light</button><button data-jump="1">+1</button><button data-jump="10">+10</button></div>
+      <div class="row" style="margin-top:12px"><button id="restore">Restore lights</button><button id="scan">Start scan</button><div class="grow"><label>Scan speed</label><select id="speed"><option value="1200">Slow</option><option value="600" selected>Normal</option><option value="250">Fast</option></select></div><div class="grow"><label>Test brightness <span id="brightLabel">35%</span></label><input id="brightness" type="range" min="5" max="100" value="35"></div></div>
+    </div>
+
+    <div class="card"><h2>Interval markers</h2><div class="threecol"><button data-interval="10">Every 10th</button><button data-interval="50">Every 50th</button><button data-interval="100">Every 100th</button></div></div>
+
+    <div class="card"><h2>Saved locations</h2><div class="row"><input class="grow" id="markerName" placeholder="Upper roof peak"><button id="saveMarker">Save current</button></div><div id="markers" class="list"></div></div>
+
+    <div class="card"><h2>Hidden pixels / LED map</h2><div class="row"><button id="toggleHidden">Hide current pixel</button><button id="exportMap">Export ledmap.json</button></div><div id="hidden" class="hint" style="margin-top:10px">No hidden pixels.</div></div>
+  </section>
+
+  <section data-tab="segments">
+    <div class="card"><h2>Create a segment</h2>
+      <div class="twocol"><div><label>First pixel</label><div class="row"><input id="first" type="number" min="0"><button id="setFirst">Set current</button></div></div><div><label>Last pixel (inclusive)</label><div class="row"><input id="last" type="number" min="0"><button id="setLast">Set current</button></div></div></div>
+      <div class="range"></div><div id="rangeCount" class="hint">Choose the first and last pixels.</div>
+      <div class="row" style="margin-top:12px"><input class="grow" id="segmentName" placeholder="Upper roof"><label style="margin:0"><input id="reverse" type="checkbox" style="width:auto"> Reverse</label><button id="previewRange">Preview</button><button class="good" id="addSegment">Add to layout</button></div>
+    </div>
+    <div class="card"><h2>Segment layout</h2><div id="segments" class="list"></div><div class="row" style="margin-top:14px"><select class="grow" id="applyMode"><option value="replace">Replace existing segments</option><option value="append">Append to existing segments</option></select><button class="primary" id="applySegments">Apply layout to WLED</button></div><p class="hint">WLED stop values are exclusive; the app converts your inclusive last pixel automatically. Save the result as a WLED preset if you want to keep it.</p></div>
+  </section>
+  <div class="footer">Runs locally on your Unraid server. No controller data leaves your network.</div>
+</main>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const state={host:'',count:600,pixel:0,connected:false,savedState:null,scan:null};
+const store={
+  get:(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}},
+  set:(key,value)=>localStorage.setItem(key,JSON.stringify(value))
+};
+let controllers=store.get('wpf.controllers',[{name:'Digi-Quad',host:''},{name:'Digi-Uno',host:''}]);
+const key=name=>`wpf.${name}.${state.host||'default'}`;
+function notice(text,type=''){const el=$('#status');el.textContent=text;el.className='status '+type}
+function controllerOptions(){
+  $('#controller').innerHTML=controllers.map((c,i)=>`<option value="${i}">${escapeHtml(c.name)}</option>`).join('')+'<option value="new">+ Add controller</option>';
+  $('#host').value=controllers[0]?.host||'';
+}
+function escapeHtml(s){return String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const data=await r.json();if(!r.ok)throw new Error(data.error||`Request failed (${r.status})`);return data}
+async function proxy(path,payload){return api('/api/wled',{host:state.host,path,payload})}
+async function connect(){
+  try{
+    state.host=$('#host').value.trim(); if(!state.host)throw new Error('Enter the WLED address');
+    notice('Connecting…'); const [info,current]=await Promise.all([api(`/api/wled?host=${encodeURIComponent(state.host)}&path=/json/info`),api(`/api/wled?host=${encodeURIComponent(state.host)}&path=/json/state`)]);
+    state.count=Number(info?.leds?.count||info?.leds?.maxpwr||600);state.savedState=current;state.connected=true;state.pixel=Math.min(state.pixel,state.count-1);
+    $('#pixelSlider').max=state.count-1;['#first','#last'].forEach(s=>$(s).max=state.count-1);syncPixel();
+    const idx=Number($('#controller').value);if(Number.isInteger(idx)){controllers[idx].host=state.host;store.set('wpf.controllers',controllers)}
+    notice(`Connected · ${info.name||info.product||'WLED'} · ${state.count} pixels`,'ok');renderAll();
+  }catch(e){state.connected=false;notice(e.message,'bad')}
+}
+function ensure(){if(!state.connected)throw new Error('Connect to WLED first')}
+function syncPixel(){state.pixel=Math.max(0,Math.min(state.count-1,Number(state.pixel)||0));$('#pixelNumber').textContent=state.pixel;$('#pixelSlider').value=state.pixel}
+async function showPixels(pixels){ensure();await api('/api/frame',{host:state.host,count:state.count,brightness:Math.round(Number($('#brightness').value)*2.55),pixels})}
+async function light(){try{await showPixels({[state.pixel]:[255,255,255]})}catch(e){notice(e.message,'bad')}}
+async function restore(){try{stopScan();if(state.savedState)await proxy('/json/state',state.savedState);await api('/api/restore',{host:state.host});notice('Realtime control released; WLED will restore after its realtime timeout.','ok')}catch(e){notice(e.message,'bad')}}
+function stopScan(){if(state.scan){clearInterval(state.scan);state.scan=null;$('#scan').textContent='Start scan'}}
+function scan(){try{ensure();if(state.scan){stopScan();return}$('#scan').textContent='Stop scan';state.scan=setInterval(()=>{state.pixel=(state.pixel+1)%state.count;syncPixel();light()},Number($('#speed').value));light()}catch(e){notice(e.message,'bad')}}
+async function markers(interval){try{const p={};for(let i=0;i<state.count;i+=interval)p[i]=[255,140,0];await showPixels(p)}catch(e){notice(e.message,'bad')}}
+function markerList(){return store.get(key('markers'),[])} function saveMarkers(v){store.set(key('markers'),v);renderMarkers()}
+function hiddenList(){return store.get(key('hidden'),[])} function saveHidden(v){store.set(key('hidden'),v);renderHidden()}
+function segmentList(){return store.get(key('segments'),[])} function saveSegments(v){store.set(key('segments'),v);renderSegments()}
+function renderMarkers(){const list=markerList();$('#markers').innerHTML=list.length?list.map((m,i)=>`<div class="item"><button data-goto="${m.pixel}">#${m.pixel}</button><span class="name">${escapeHtml(m.name)}</span><button class="danger" data-del-marker="${i}">×</button></div>`).join(''):'<div class="hint">No saved locations yet.</div>'}
+function renderHidden(){const list=hiddenList();$('#hidden').textContent=list.length?`Hidden: ${list.map(x=>'#'+x).join(', ')}`:'No hidden pixels.';$('#toggleHidden').textContent=list.includes(state.pixel)?'Unhide current pixel':'Hide current pixel'}
+function renderSegments(){const list=segmentList();$('#segments').innerHTML=list.length?list.map((s,i)=>`<div class="item"><span class="name"><b>${escapeHtml(s.name)}</b><br><span class="badge">#${s.first}–#${s.last} · ${Math.abs(s.last-s.first)+1} pixels${s.reverse?' · reversed':''}</span></span><button data-preview-seg="${i}">Preview</button><button class="danger" data-del-seg="${i}">×</button></div>`).join(''):'<div class="hint">No segments in this layout yet.</div>'}
+function renderAll(){renderMarkers();renderHidden();renderSegments();rangeCount()}
+function rangeCount(){const a=Number($('#first').value),b=Number($('#last').value);$('#rangeCount').textContent=Number.isFinite(a)&&Number.isFinite(b)?`${Math.abs(b-a)+1} pixels selected · WLED start ${Math.min(a,b)}, stop ${Math.max(a,b)+1}`:'Choose the first and last pixels.'}
+async function previewRange(a=Number($('#first').value),b=Number($('#last').value)){
+  try{ensure();if(!Number.isFinite(a)||!Number.isFinite(b))throw new Error('Set both endpoints');const lo=Math.max(0,Math.min(a,b)),hi=Math.min(state.count-1,Math.max(a,b)),p={};for(let i=lo;i<=hi;i++)p[i]=i===lo?[0,255,80]:i===hi?[255,40,50]:[20,90,255];await showPixels(p)}catch(e){notice(e.message,'bad')}
+}
+function addSegment(){const first=Number($('#first').value),last=Number($('#last').value),name=$('#segmentName').value.trim();if(!name||!Number.isInteger(first)||!Number.isInteger(last)){notice('Name the segment and set both endpoints.','bad');return}const list=segmentList();list.push({name,first:Math.min(first,last),last:Math.max(first,last),reverse:$('#reverse').checked});saveSegments(list);$('#segmentName').value=''}
+async function applySegments(){try{ensure();const draft=segmentList();if(!draft.length)throw new Error('Add at least one segment');let seg=draft.map(s=>({start:s.first,stop:s.last+1,n:s.name,rev:!!s.reverse,on:true}));if($('#applyMode').value==='append'){const current=await api(`/api/wled?host=${encodeURIComponent(state.host)}&path=/json/state`);seg=[...(current.seg||[]),...seg]}await proxy('/json/state',{seg});notice(`Applied ${draft.length} segment${draft.length===1?'':'s'} to WLED.`,'ok')}catch(e){notice(e.message,'bad')}
+}
+$('#connect').onclick=connect;$('#light').onclick=light;$('#restore').onclick=restore;$('#scan').onclick=scan;
+$('#pixelSlider').oninput=e=>{state.pixel=Number(e.target.value);syncPixel();renderHidden()};
+$$('[data-jump]').forEach(b=>b.onclick=()=>{state.pixel+=Number(b.dataset.jump);syncPixel();light();renderHidden()});
+$$('[data-interval]').forEach(b=>b.onclick=()=>markers(Number(b.dataset.interval)));
+$('#brightness').oninput=e=>$('#brightLabel').textContent=e.target.value+'%';
+$('#controller').onchange=e=>{if(e.target.value==='new'){const name=prompt('Controller name');if(name){controllers.push({name,host:''});store.set('wpf.controllers',controllers);controllerOptions();$('#controller').value=controllers.length-1;$('#host').value=''}}else $('#host').value=controllers[Number(e.target.value)].host||''};
+$('#saveMarker').onclick=()=>{const name=$('#markerName').value.trim();if(!name)return notice('Enter a location name.','bad');const list=markerList();list.push({pixel:state.pixel,name});saveMarkers(list);$('#markerName').value=''};
+$('#markers').onclick=e=>{const g=e.target.closest('[data-goto]'),d=e.target.closest('[data-del-marker]');if(g){state.pixel=Number(g.dataset.goto);syncPixel();light()}if(d){const x=markerList();x.splice(Number(d.dataset.delMarker),1);saveMarkers(x)}};
+$('#toggleHidden').onclick=()=>{const x=hiddenList(),i=x.indexOf(state.pixel);i<0?x.push(state.pixel):x.splice(i,1);x.sort((a,b)=>a-b);saveHidden(x)};
+$('#exportMap').onclick=()=>{ensure();const hidden=new Set(hiddenList()),map=[];for(let i=0;i<state.count;i++)if(!hidden.has(i))map.push(i);const blob=new Blob([JSON.stringify({map},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ledmap.json';a.click();URL.revokeObjectURL(a.href)};
+$('#setFirst').onclick=()=>{$('#first').value=state.pixel;rangeCount()};$('#setLast').onclick=()=>{$('#last').value=state.pixel;rangeCount()};['#first','#last'].forEach(s=>$(s).oninput=rangeCount);$('#previewRange').onclick=()=>previewRange();$('#addSegment').onclick=addSegment;$('#applySegments').onclick=applySegments;
+$('#segments').onclick=e=>{const p=e.target.closest('[data-preview-seg]'),d=e.target.closest('[data-del-seg]');if(p){const s=segmentList()[Number(p.dataset.previewSeg)];previewRange(s.first,s.last)}if(d){const x=segmentList();x.splice(Number(d.dataset.delSeg),1);saveSegments(x)}};
+$$('[data-open]').forEach(b=>b.onclick=()=>{$$('[data-open]').forEach(x=>x.classList.toggle('active',x===b));$$('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===b.dataset.open))});
+window.addEventListener('beforeunload',stopScan);controllerOptions();syncPixel();renderAll();
+</script></body></html>
